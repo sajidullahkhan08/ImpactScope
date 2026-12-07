@@ -1,0 +1,15 @@
+node_modules/
+out/
+native/build/
+native/bin/*/*.exe
+native/bin/*/impactscope-engine
+*.vsix
+.DS_Store
+*.log
+.vscode-test/
+.ui-preview/
+media/.dashboard-preview.html
+
+# Python bytecode
+__pycache__/
+*.pyc

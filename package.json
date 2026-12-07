@@ -1,0 +1,290 @@
+{
+  "name": "impactscope",
+  "displayName": "ImpactScope",
+  "description": "Map the reach of code changes through dependency trees across C, C++, Python, Java, JavaScript, and TypeScript.",
+  "version": "0.2.0",
+  "publisher": "impactscope",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "dependency analysis",
+    "call graph",
+    "impact analysis",
+    "program slicing",
+    "static analysis"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "ImpactScope reads workspace files and launches a local analysis process, so it requires a trusted workspace."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "ImpactScope analyzes source files on disk."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "impactscope.analyzeProject",
+        "title": "Analyze Project",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.analyzeSelection",
+        "title": "Analyze Selected Element",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.findDependencies",
+        "title": "Find Dependencies of Selected Element",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.findDependents",
+        "title": "Find Dependents of Selected Element",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.analyzeImpact",
+        "title": "Analyze Change Impact of Selected Element",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.forwardSlice",
+        "title": "Generate Forward Slice from Selected Element",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.backwardSlice",
+        "title": "Generate Backward Slice to Selected Element",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.refreshAnalysis",
+        "title": "Refresh Analysis",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.openGraph",
+        "title": "Open Dependency Graph",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.openDashboard",
+        "title": "Open Dashboard",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.showArchitectureHealth",
+        "title": "Open Architecture Health",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.showOptimizationCenter",
+        "title": "Open Optimization Center",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.showCodingIntelligence",
+        "title": "Open Coding Intelligence",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.showAiAssistant",
+        "title": "Open AI Assistant",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.showAnalysisHistory",
+        "title": "Open Analysis History",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.showSettings",
+        "title": "Open ImpactScope Settings",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.scanOptimizations",
+        "title": "Scan for Optimizations",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.analyzeCodingPatterns",
+        "title": "Analyze Repository Coding Patterns",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.refreshCodingProfile",
+        "title": "Refresh Coding Profile",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.viewCodingProfile",
+        "title": "View Coding Profile",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.generateSuggestion",
+        "title": "Generate Context-Aware Suggestion",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.findSimilar",
+        "title": "Find Similar Implementations",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.configureAi",
+        "title": "Configure AI Provider",
+        "category": "ImpactScope"
+      },
+      {
+        "command": "impactscope.showOutput",
+        "title": "Show Analysis Log",
+        "category": "ImpactScope"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "impactscope.analyzeSelection",
+          "when": "editorTextFocus && resourceLangId =~ /^(c|cpp|python|java|javascript|javascriptreact|typescript|typescriptreact)$/",
+          "group": "impactscope@1"
+        },
+        {
+          "command": "impactscope.analyzeImpact",
+          "when": "editorTextFocus && resourceLangId =~ /^(c|cpp|python|java|javascript|javascriptreact|typescript|typescriptreact)$/",
+          "group": "impactscope@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "impactscope.analyzeProject",
+          "when": "explorerResourceIsFolder",
+          "group": "impactscope@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "impactscope.analyzeProject",
+          "when": "workspaceFolderCount > 0"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "ImpactScope",
+      "properties": {
+        "impactscope.enginePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to the native impactscope-engine executable. Leave empty to use the bundled engine for this platform."
+        },
+        "impactscope.pythonCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Python interpreter used for Python analysis and profiling, for example \"py -3\" or an absolute path. Leave empty to auto-detect."
+        },
+        "impactscope.maxFiles": {
+          "type": "number",
+          "default": 400,
+          "scope": "resource",
+          "description": "Maximum number of source files analyzed per project."
+        },
+        "impactscope.maxGraphNodes": {
+          "type": "number",
+          "default": 4000,
+          "scope": "resource",
+          "description": "Maximum number of nodes included in an analysis result."
+        },
+        "impactscope.excludeGlobs": {
+          "type": "array",
+          "scope": "resource",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/out/**",
+            "**/dist/**",
+            "**/build/**",
+            "**/.git/**",
+            "**/venv/**",
+            "**/.venv/**",
+            "**/__pycache__/**",
+            "**/target/**"
+          ],
+          "description": "Glob patterns excluded from project analysis."
+        },
+        "impactscope.impactDepth": {
+          "type": "number",
+          "default": 6,
+          "scope": "resource",
+          "description": "Default traversal depth for change-impact analysis."
+        },
+        "impactscope.ai.provider": {
+          "type": "string",
+          "enum": [
+            "disabled",
+            "openai-compatible"
+          ],
+          "default": "disabled",
+          "scope": "machine",
+          "description": "Optional AI provider. Analysis never contacts a provider unless this is enabled and the request carries explicit consent."
+        },
+        "impactscope.ai.baseUrl": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Base URL of an OpenAI-compatible endpoint, for example https://api.openai.com/v1. Never include credentials in this URL."
+        },
+        "impactscope.ai.model": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Model identifier sent to the configured OpenAI-compatible endpoint."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "compile": "tsc -p tsconfig.json",
+    "build:native": "node scripts/build-native.mjs",
+    "build": "npm run compile && node scripts/copy-assets.mjs && npm run build:native",
+    "test:native": "node scripts/test-native.mjs",
+    "test:unit": "node --test out/test/unit",
+    "test:integration": "node --test out/test/integration",
+    "test": "npm run compile && npm run test:native && node scripts/copy-assets.mjs && npm run test:unit && npm run test:integration",
+    "doctor": "node scripts/doctor.mjs",
+    "validate": "node scripts/validate.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "demo": "npm run compile && node scripts/demo.mjs",
+    "setup": "node scripts/setup.mjs",
+    "lint": "npm run typecheck",
+    "bench": "npm run compile && node scripts/bench.mjs"
+  },
+  "dependencies": {
+    "@vscode/tree-sitter-wasm": "0.3.1",
+    "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/vscode": "^1.96.0",
+    "@vscode/vsce": "4.1.1",
+    "cytoscape": "3.35.0"
+  }
+}
