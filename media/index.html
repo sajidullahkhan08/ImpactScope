@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="{{csp}}" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ImpactScope</title>
+<link rel="stylesheet" href="{{styles}}" />
+</head>
+<body class="theme-dark no-graph">
+<div id="app">
+  <header class="toolbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><span></span></span>
+      <div class="brand-text">
+        <h1>ImpactScope</h1>
+        <span id="project" class="project">&nbsp;</span>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Find symbol…  ( / )" aria-label="Search symbols in the graph" autocomplete="off" spellcheck="false" />
+        <span id="search-count" class="search-count" aria-live="polite"></span>
+      </div>
+      <select id="layout" aria-label="Graph layout" title="Graph layout">
+        <option value="cose">Organic</option>
+        <option value="breadthfirst">Hierarchy</option>
+        <option value="concentric">Concentric</option>
+        <option value="grid">Grid</option>
+      </select>
+      <button id="btn-fit" class="btn icon-text" type="button" title="Fit graph (F)">Fit</button>
+      <button id="btn-filters" class="btn icon-text" type="button" title="Filters" aria-expanded="false" aria-controls="filters">Filters</button>
+      <button id="btn-refresh" class="btn primary" type="button" title="Re-analyze the project">Analyze</button>
+      <button id="btn-details-toggle" class="btn icon-only" type="button" title="Toggle details panel" aria-label="Toggle details panel" aria-expanded="true">⟩</button>
+    </div>
+  </header>
+  <div id="banner" class="banner hidden" role="status" aria-live="polite">
+    <span id="banner-text"></span>
+    <button id="banner-clear" class="btn ghost small" type="button">Clear</button>
+  </div>
+  <div class="content">
+    <main id="graph-wrap" class="graph-wrap" role="region" aria-label="Dependency graph">
+      <div id="cy" class="cy"></div>
+      <div id="empty-state" class="overlay empty hidden">
+        <div class="empty-card">
+          <div class="empty-mark" aria-hidden="true"></div>
+          <h2>Map a project before you change it</h2>
+          <p>ImpactScope builds a dependency graph from your source, then shows what a change can reach.</p>
+          <ul class="empty-points">
+            <li>Direct vs. indirect impact, with paths</li>
+            <li>Data and control reachability (slices)</li>
+            <li>Source navigation for every element</li>
+          </ul>
+          <button id="btn-empty-analyze" class="btn primary large" type="button">Analyze workspace</button>
+          <p class="fineprint">Everything runs locally. Source is never uploaded.</p>
+        </div>
+      </div>
+      <div id="loading" class="overlay loading hidden">
+        <div class="loading-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <p id="loading-text">Preparing analysis…</p>
+          <p class="fineprint">Static analysis only — no code is executed.</p>
+          <button id="btn-cancel" class="btn ghost small" type="button">Cancel</button>
+        </div>
+      </div>
+      <div id="error-state" class="overlay error hidden">
+        <div class="error-card">
+          <h2>Analysis failed</h2>
+          <p id="error-text"></p>
+          <div class="error-actions">
+            <button id="btn-retry" class="btn primary" type="button">Retry</button>
+            <button id="btn-error-output" class="btn ghost" type="button">Show log</button>
+          </div>
+        </div>
+      </div>
+      <div class="graph-controls" role="toolbar" aria-label="Zoom controls">
+        <button id="btn-zoom-in" class="btn icon-only" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="btn-zoom-out" class="btn icon-only" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+        <button id="btn-expand-all" class="btn icon-only" type="button" title="Expand all containers" aria-label="Expand all containers">⤢</button>
+      </div>
+      <div id="legend" class="legend" aria-label="Legend">
+        <span class="legend-title">Edges</span>
+        <span class="legend-item"><i class="edge calls"></i>Calls</span>
+        <span class="legend-item"><i class="edge refs"></i>Refs / uses</span>
+        <span class="legend-item"><i class="edge data"></i>Data</span>
+        <span class="legend-item"><i class="edge imports"></i>Imports</span>
+        <span class="legend-item"><i class="edge inherits"></i>Inherits</span>
+        <span class="legend-hint">Double-click: expand / collapse · Enter: open source</span>
+      </div>
+      <div id="filters" class="popover hidden" role="dialog" aria-label="Graph filters">
+        <div class="popover-head">
+          <strong>Filters</strong>
+          <button id="btn-filters-close" class="btn icon-only small" type="button" aria-label="Close filters">×</button>
+        </div>
+        <div id="filter-groups" class="filter-groups"></div>
+        <div class="popover-foot">
+          <label class="switch"><input type="checkbox" id="hide-external" checked /> Hide external symbols</label>
+          <button id="btn-filters-reset" class="btn ghost small" type="button">Reset</button>
+        </div>
+      </div>
+      <div id="toast" class="toast hidden" role="alert"></div>
+    </main>
+    <aside id="details" class="details" aria-label="Element details">
+      <div class="tabs" role="tablist" aria-label="Details views">
+        <button class="tab active" data-tab="element" role="tab" aria-selected="true" type="button">Element</button>
+        <button class="tab" data-tab="impact" role="tab" aria-selected="false" type="button">Impact</button>
+        <button class="tab" data-tab="slice" role="tab" aria-selected="false" type="button">Slice</button>
+        <button class="tab" data-tab="paths" role="tab" aria-selected="false" type="button">Paths</button>
+      </div>
+      <div class="tab-body">
+        <section class="panel active" data-panel="element" role="tabpanel">
+          <div id="details-empty" class="panel-empty">
+            <p>Select a node to inspect its relationships.</p>
+            <p class="fineprint">Click a node, then use the actions to explore impact.</p>
+          </div>
+          <div id="details-content" class="hidden">
+            <div class="node-head">
+              <span id="node-kind" class="badge"></span>
+              <span id="node-lang" class="badge subtle"></span>
+            </div>
+            <h2 id="node-name" class="node-name"></h2>
+            <p id="node-file" class="node-file"></p>
+            <div id="node-meta" class="meta-grid"></div>
+            <div class="actions">
+              <button id="btn-open-source" class="btn" type="button">Open source</button>
+              <button id="btn-focus" class="btn" type="button">Focus</button>
+              <button id="btn-node-impact" class="btn primary" type="button">Analyze impact</button>
+            </div>
+            <div class="actions secondary">
+              <button id="btn-node-deps" class="btn ghost" type="button">Dependencies</button>
+              <button id="btn-node-dependents" class="btn ghost" type="button">Dependents</button>
+              <button id="btn-node-fwd" class="btn ghost" type="button">Forward slice</button>
+              <button id="btn-node-bwd" class="btn ghost" type="button">Backward slice</button>
+            </div>
+            <section class="relations">
+              <h3>Outgoing <span id="out-count" class="count"></span></h3>
+              <ul id="out-list" class="relation-list" aria-label="Outgoing relationships"></ul>
+            </section>
+            <section class="relations">
+              <h3>Incoming <span id="in-count" class="count"></span></h3>
+              <ul id="in-list" class="relation-list" aria-label="Incoming relationships"></ul>
+            </section>
+          </div>
+        </section>
+        <section class="panel" data-panel="impact" role="tabpanel">
+          <div id="impact-empty" class="panel-empty">
+            <p>No impact analysis yet.</p>
+            <p class="fineprint">Select an element and choose “Analyze impact”.</p>
+          </div>
+          <div id="impact-content" class="hidden">
+            <div class="notice static">Potential impact only — not a guarantee of runtime impact.</div>
+            <h2 id="impact-target" class="panel-title"></h2>
+            <div class="stat-row">
+              <div class="stat"><span id="impact-direct-count" class="stat-value">0</span><span class="stat-label">direct</span></div>
+              <div class="stat"><span id="impact-indirect-count" class="stat-value">0</span><span class="stat-label">indirect</span></div>
+              <div class="stat"><span id="impact-file-count" class="stat-value">0</span><span class="stat-label">files</span></div>
+              <div class="stat"><span id="impact-confirmed-count" class="stat-value">0</span><span class="stat-label">confirmed</span></div>
+              <div class="stat"><span id="impact-possible-count" class="stat-value">0</span><span class="stat-label">possible</span></div>
+              <div class="stat"><span id="impact-approximate-count" class="stat-value">0</span><span class="stat-label">approximate</span></div>
+            </div>
+            <div id="impact-risk" class="notice"></div>
+            <div id="impact-truncated" class="notice warning hidden">Results were truncated at the traversal limit. Increase “impactscope.impactDepth” for a wider search.</div>
+            <section class="relations">
+              <h3>Affected tests <span id="impact-test-count" class="count"></span></h3>
+              <p class="fineprint">Identified by test-like directory, file, class, or identifier names. This is a static heuristic, not proof that a test asserts the changed behaviour.</p>
+              <ul id="impact-tests" class="relation-list"></ul>
+            </section>
+            <section class="relations">
+              <h3>Direct dependents</h3>
+              <ul id="impact-direct" class="relation-list"></ul>
+            </section>
+            <section class="relations">
+              <h3>Indirect dependents</h3>
+              <ul id="impact-indirect" class="relation-list"></ul>
+            </section>
+            <section class="relations">
+              <h3>Why these are included</h3>
+              <ul id="impact-explanations" class="explanations"></ul>
+            </section>
+          </div>
+        </section>
+        <section class="panel" data-panel="slice" role="tabpanel">
+          <div id="slice-empty" class="panel-empty">
+            <p>No slice generated yet.</p>
+            <p class="fineprint">Slices follow data and control dependencies visible in the graph. They are graph-level reachability, not a complete program slice.</p>
+          </div>
+          <div id="slice-content" class="hidden">
+            <div class="notice">Graph-level data/control reachability. This is not a complete program slice.</div>
+            <h2 id="slice-title" class="panel-title"></h2>
+            <p id="slice-direction" class="muted"></p>
+            <div class="stat-row">
+              <div class="stat"><span id="slice-count" class="stat-value">0</span><span class="stat-label">components</span></div>
+            </div>
+            <ul id="slice-list" class="relation-list"></ul>
+          </div>
+        </section>
+        <section class="panel" data-panel="paths" role="tabpanel">
+          <div class="panel-empty">
+            <p>Trace how two elements connect.</p>
+            <p class="fineprint">Select a source, then a target. Both selections stay available here.</p>
+          </div>
+          <div class="path-form">
+            <label>Source<output id="path-source" class="path-end">—</output></label>
+            <label>Target<output id="path-target" class="path-end">—</output></label>
+            <button id="btn-find-path" class="btn primary" type="button" disabled>Find path</button>
+          </div>
+          <div id="path-results" class="path-results"></div>
+        </section>
+      </div>
+    </aside>
+  </div>
+  <footer class="statusbar">
+    <span id="status-text" aria-live="polite">Ready</span>
+    <span id="summary-text" class="summary-text"></span>
+    <span class="status-disclaimer">Static analysis — potential impact, not runtime behavior.</span>
+  </footer>
+</div>
+<div id="tooltip" class="tooltip hidden" role="tooltip"></div>
+<script nonce="{{nonce}}" src="{{cytoscape}}"></script>
+<script nonce="{{nonce}}" src="{{main}}"></script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="{{csp}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="{{styles}}" />
+  <title>ImpactScope Dashboard</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">IS</span>
+      <div>
+        <h1>ImpactScope</h1>
+        <p id="project-line" class="subtle">Static dependency and impact intelligence</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="busy" class="busy" role="status" aria-live="polite" hidden></span>
+      <button type="button" id="refresh" class="button">Refresh</button>
+      <button type="button" id="open-graph" class="button">Dependency graph</button>
+      <button type="button" id="show-output" class="button ghost">Log</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="ImpactScope sections">
+    <button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Overview</button>
+    <button role="tab" id="tab-health" aria-controls="panel-health" aria-selected="false" tabindex="-1" data-tab="health">Architecture health</button>
+    <button role="tab" id="tab-optimization" aria-controls="panel-optimization" aria-selected="false" tabindex="-1" data-tab="optimization">Optimization center</button>
+    <button role="tab" id="tab-coding" aria-controls="panel-coding" aria-selected="false" tabindex="-1" data-tab="coding">Coding intelligence</button>
+    <button role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="false" tabindex="-1" data-tab="ai">AI assistant</button>
+    <button role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1" data-tab="history">History</button>
+    <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-tab="settings">Settings</button>
+  </nav>
+
+  <main>
+    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+      <div id="overview-empty" class="empty" hidden>
+        <h2>No analysis yet</h2>
+        <p>Run <strong>ImpactScope: Analyze Project</strong> to populate this dashboard.</p>
+      </div>
+      <div id="overview-body">
+        <div id="stat-grid" class="stat-grid"></div>
+        <div class="grid two">
+          <article class="card">
+            <h2>Project shape</h2>
+            <div id="language-list" class="chip-list"></div>
+            <p id="overview-limitations" class="subtle"></p>
+          </article>
+          <article class="card">
+            <h2>Analysis provenance</h2>
+            <dl id="provenance" class="facts"></dl>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>Highest-impact elements</h2>
+            <p class="subtle">Ranked by fan-in in the static graph, not by runtime frequency.</p>
+            <table class="table" id="hotspots">
+              <thead><tr><th scope="col">Element</th><th scope="col">Kind</th><th scope="col">File</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </article>
+          <article class="card">
+            <h2>What this data is not</h2>
+            <ul class="notes">
+              <li>Not runtime profiling: every relationship is static and potential.</li>
+              <li>Not a precise data-flow or SSA analysis.</li>
+              <li>Not a quality score for individual developers.</li>
+              <li>No source code leaves the machine unless you configure and consent to AI use.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-health" role="tabpanel" aria-labelledby="tab-health" tabindex="0" hidden>
+      <div id="health-empty" class="empty" hidden>
+        <h2>Architecture health is unavailable</h2>
+        <p>Analyze a project with internal dependency edges to compute coupling, cycles, and depth.</p>
+      </div>
+      <div id="health-body" hidden>
+        <article class="card hero-card">
+          <div>
+            <p class="eyebrow">Weighted score</p>
+            <p id="health-score" class="score">–</p>
+            <p id="health-grade" class="badge">–</p>
+          </div>
+          <p id="health-methodology" class="subtle"></p>
+        </article>
+        <div class="grid two">
+          <article class="card">
+            <h2>Score components</h2>
+            <div id="health-components"></div>
+          </article>
+          <article class="card">
+            <h2>Risk findings</h2>
+            <div id="health-risks"></div>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>Most coupled files</h2>
+            <table class="table" id="health-files">
+              <thead><tr><th scope="col">File</th><th scope="col">Ca</th><th scope="col">Ce</th><th scope="col">I</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </article>
+          <article class="card">
+            <h2>External surface</h2>
+            <div id="health-external"></div>
+            <h3>Limitations</h3>
+            <ul id="health-limits" class="notes"></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-optimization" role="tabpanel" aria-labelledby="tab-optimization" tabindex="0" hidden>
+      <div class="section-head">
+        <div>
+          <h2>Optimization recommendations</h2>
+          <p class="subtle">Static hypotheses from AST rules. Complexity changes distinguish structural facts from assumptions. Nothing is benchmarked.</p>
+        </div>
+        <button type="button" id="rerun-optimizations" class="button">Rescan</button>
+      </div>
+      <div id="optimization-empty" class="empty" hidden>
+        <h2>No recommendations</h2>
+        <p>No registered rule matched the analyzed files. This is not proof that the code is optimal.</p>
+      </div>
+      <div id="optimization-body">
+        <div id="optimization-stats" class="stat-grid small"></div>
+        <div id="optimization-list" class="stack"></div>
+      </div>
+    </section>
+
+    <section id="panel-coding" role="tabpanel" aria-labelledby="tab-coding" tabindex="0" hidden>
+      <div class="section-head">
+        <div>
+          <h2>Repository coding patterns</h2>
+          <p class="subtle">Frequencies measured from the AST. A dominant convention is evidence, not a verdict.</p>
+        </div>
+        <button type="button" id="rerun-profile" class="button">Rescan</button>
+      </div>
+      <div id="coding-empty" class="empty" hidden>
+        <h2>No coding profile yet</h2>
+        <p>Analyze a project, then rebuild the profile to measure naming, structure, and implementation patterns.</p>
+      </div>
+      <div id="coding-body">
+        <div id="coding-stats" class="stat-grid small"></div>
+        <div class="grid two">
+          <article class="card">
+            <h2>Last-touch authors (Git metadata)</h2>
+            <div id="coding-developers"></div>
+            <p class="subtle">Each file is attributed to the author of its most recent commit. ImpactScope never infers identity from code style.</p>
+          </article>
+          <article class="card">
+            <h2>Method and limits</h2>
+            <h3>Methodology</h3>
+            <ul id="coding-methodology" class="notes"></ul>
+            <h3>Limitations</h3>
+            <ul id="coding-limitations" class="notes"></ul>
+          </article>
+        </div>
+        <article class="card">
+          <h2>Measured conventions</h2>
+          <p class="subtle">Each card is one measured subject. Dominance is frequency evidence, not a rule for new code.</p>
+          <div id="coding-patterns" class="pattern-grid"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" tabindex="0" hidden>
+      <div class="grid two">
+        <article class="card">
+          <h2>AI assistant</h2>
+          <p id="ai-status" class="notice"></p>
+          <label class="field">
+            <span>Question</span>
+            <textarea id="ai-question" rows="4" placeholder="Ask about the selected element, its impact, or a recommendation."></textarea>
+          </label>
+          <label class="field">
+            <span>Element (optional)</span>
+            <select id="ai-node"><option value="">No specific element</option></select>
+          </label>
+          <fieldset class="field">
+            <legend>Consent for this request</legend>
+            <label class="check"><input type="checkbox" id="consent-code" /> Include the source snippet of the selected element</label>
+            <label class="check"><input type="checkbox" id="consent-paths" /> Include file paths</label>
+            <label class="check"><input type="checkbox" id="consent-deps" /> Include the dependency summary and verified facts</label>
+            <p class="subtle">Consent is per request and defaults to off. Secrets are stored in the VS Code SecretStorage, never in settings files.</p>
+          </fieldset>
+          <div class="row">
+            <button type="button" id="ask-ai" class="button primary">Ask</button>
+            <button type="button" id="configure-ai" class="button ghost">Configure provider</button>
+          </div>
+        </article>
+        <article class="card">
+          <h2>Validated response</h2>
+          <div id="ai-result" class="stack">
+            <p class="subtle">Responses are validated against a schema. Unsupported files, unknown evidence references, and unmeasured performance claims are flagged or dropped.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+      <article class="card">
+        <h2>Analysis history</h2>
+        <p class="subtle">Local summaries only; the dashboard stores counts, not source code.</p>
+        <table class="table" id="history-table">
+          <thead><tr><th scope="col">When</th><th scope="col">Project</th><th scope="col">Files</th><th scope="col">Nodes</th><th scope="col">Edges</th><th scope="col">Duration</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </article>
+    </section>
+
+    <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+      <article class="card">
+        <h2>Settings</h2>
+        <p class="subtle">Engine, file limits, analysis depth, and AI configuration live in VS Code settings. API keys are stored with SecretStorage.</p>
+        <div class="row">
+          <button type="button" id="open-settings" class="button">Open ImpactScope settings</button>
+          <button type="button" id="configure-ai-settings" class="button ghost">Configure AI provider</button>
+        </div>
+        <h3>Privacy</h3>
+        <ul class="notes">
+          <li>Analysis runs locally through the native engine; source code is never uploaded by analysis.</li>
+          <li>AI calls happen only after you configure a provider and grant per-request consent.</li>
+          <li>Only the selected snippet, file paths, and dependency facts you approve are included.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <script nonce="{{nonce}}" src="{{main}}"></script>
+</body>
+</html>
